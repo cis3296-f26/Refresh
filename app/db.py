@@ -97,4 +97,14 @@ user_settings = Table("user_settings", metadata,
     Column("maximum_interval", Integer, nullable=False, default=36500),
     Column("enable_fuzzing", Boolean, nullable=False, default=True),
 )
+# One row per friend request. "pending" until the addressee accepts it.
+# Deleting the row declines, cancels or removes the friendship.
+friendships = Table(
+    "friendships", metadata,
+    Column("requester_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("addressee_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("status", String(10), nullable=False, default="pending"),
+    Column("created", DateTime, nullable=False),
+)
+
 metadata.create_all(engine)
