@@ -29,6 +29,13 @@ def click(user, label):
     UserInteraction(user, set(buttons[:1]), None).click()
 
 
+# Click the item of the sidebar "New deck" menu whose label is exactly `label`
+def click_menu_item(user, label):
+    # The label sits in a child of the menu item, and the click handler is on the item
+    items = {e.parent_slot.parent for e in user.find(label).elements}
+    UserInteraction(user, items, None).click()
+
+
 # Click the icon-only button showing `icon` (e.g. the "add" button on a deck page)
 def click_icon(user, icon):
     buttons = [b for b in user.find(kind=ui.button).elements if b.props.get("icon") == icon]
@@ -45,7 +52,7 @@ def choose(user, value):
 # Creating a deck adds it to the list with zero cards
 def test_create_deck():
     async def body(user):
-        click(user, "Create deck")
+        click_menu_item(user, "Create deck")
         user.find("Deck Name").type("Biology")
         click(user, "Create")
         await user.should_see("Deck created successfully!")
@@ -57,7 +64,7 @@ def test_create_deck():
 # An empty name is rejected
 def test_create_deck_needs_name():
     async def body(user):
-        click(user, "Create deck")
+        click_menu_item(user, "Create deck")
         click(user, "Create")
         await user.should_see("Please enter a deck name")
         assert decks == {}
@@ -69,7 +76,7 @@ def test_create_deck_needs_name():
 def test_create_deck_duplicate():
     async def body(user):
         decks["Biology"] = [{"question": "Q", "answer": "A"}]
-        click(user, "Create deck")
+        click_menu_item(user, "Create deck")
         user.find("Deck Name").type("Biology")
         click(user, "Create")
         await user.should_see("Deck already exists")
@@ -128,25 +135,23 @@ def test_add_card_needs_both_fields():
 
 # Delete deck ---------------------------------------------------------------
 
-# With no decks there is nothing to delete
-def test_delete_deck_without_decks():
-    async def body(user):
-        click(user, "Delete deck")
-        await user.should_see("No decks to delete")
-
-    run(body)
-
-
-# Deleting removes only the selected deck
+# Deleting removes only the deck whose trash icon was clicked
 def test_delete_deck():
     async def body(user):
-        decks["Biology"] = []
-        decks["History"] = []
-        click(user, "Delete deck")
-        choose(user, "Biology")
+        # The dashboard loads decks from the database, so they have to exist there too
+        from app.db import engine
+        from app.deck_storage import create_saved_deck
+        from app.dev_user import get_test_user_id
+
+        create_saved_deck(engine, get_test_user_id(), "Biology", [])
+        create_saved_deck(engine, get_test_user_id(), "History", [])
+        await user.open("/")  # reload so both deck cards are shown
+        first, second = list(decks)  # cards are shown in this order
+        click_icon(user, "delete")  # the trash icon on the first deck card
+        await user.should_see(f"Delete {first}?")
         click(user, "Delete")
-        await user.should_see("Deleted Biology")
-        assert list(decks) == ["History"]
+        await user.should_see(f"Deleted {first}")
+        assert list(decks) == [second]
 
     run(body)
 
@@ -167,7 +172,7 @@ async def upload_example(user):
 # Importing the example file creates a deck named after the file with 3 cards
 def test_import_deck():
     async def body(user):
-        click(user, "Import deck")
+        click_menu_item(user, "Import from file")
         await upload_example(user)
         click(user, "Import Deck")
         await user.should_see("Imported 3 cards")
@@ -179,7 +184,7 @@ def test_import_deck():
 # Importing with no file uploaded is rejected
 def test_import_deck_needs_file():
     async def body(user):
-        click(user, "Import deck")
+        click_menu_item(user, "Import from file")
         user.find("Deck Name").type("Empty")
         click(user, "Import Deck")
         await user.should_see("No valid cards to import")
@@ -192,7 +197,7 @@ def test_import_deck_needs_file():
 def test_import_deck_duplicate_name():
     async def body(user):
         decks["example_deck"] = []
-        click(user, "Import deck")
+        click_menu_item(user, "Import from file")
         await upload_example(user)
         click(user, "Import Deck")
         await user.should_see("Deck already exists")

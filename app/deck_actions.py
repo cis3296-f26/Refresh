@@ -53,7 +53,7 @@ def create_deck_dialog(on_change):
 
 
 # Delete an existing deck
-def delete_deck_dialog(on_change):
+def delete_deck_dialog(on_change, deck_name=None):
     if not decks:
         ui.notify("No decks to delete", color="negative")
         return
@@ -61,18 +61,22 @@ def delete_deck_dialog(on_change):
     with ui.dialog() as dialog, ui.card():
         ui.label("Delete Deck").classes("text-lg font-bold")
 
-        deck_select = ui.select(
-            list(decks.keys()),
-            label="Select Deck"
-        ).classes("w-full")
+        # With a deck_name, just ask to confirm it; otherwise let the user pick one
+        if deck_name is None:
+            deck_select = ui.select(
+                list(decks.keys()),
+                label="Select Deck"
+            ).classes("w-full")
+        else:
+            ui.label(f"Delete {deck_name}? This can't be undone.")
 
-        # Remove the selected deck
+        # Remove the chosen deck
         def confirm_delete():
-            if not deck_select.value:
+            name = deck_name if deck_name is not None else deck_select.value
+            if not name:
                 ui.notify("Please select a deck", color="negative")
                 return
 
-            deck_name = deck_select.value
             user_id = current_user_id()
             if user_id is None:
                 ui.navigate.to("/login")
@@ -80,16 +84,16 @@ def delete_deck_dialog(on_change):
 
             try:
                 with engine.begin() as conn:
-                    delete_saved_deck(conn, user_id, deck_name)
+                    delete_saved_deck(conn, user_id, name)
             except Exception as e:
                 print("Database deletion error:", repr(e))
                 ui.notify("Could not delete deck from database", color="negative")
                 return
-            
-            del decks[deck_name]
-            progress.pop(deck_name, None)
 
-            ui.notify(f"Deleted {deck_name}", color="positive")
+            del decks[name]
+            progress.pop(name, None)
+
+            ui.notify(f"Deleted {name}", color="positive")
             dialog.close()
             on_change()
 

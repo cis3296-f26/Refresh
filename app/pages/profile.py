@@ -184,6 +184,10 @@ def profile_page():
             ui.label("Profile").classes(f"w-full text-xl font-bold p-4 border-b border-[{BORDER}]")
             profile_header()
             edit_name_section()
-            change_password_section()
-            delete_account_section()
             stats_section()
+            # Collapsed by default so the long forms don't crowd the page
+            with ui.expansion("Account settings", icon="manage_accounts").props(
+                'header-class="text-lg font-bold px-4"'
+            ).classes(f"w-full border-t border-[{BORDER}] mt-4"):
+                change_password_section()
+                delete_account_section()
