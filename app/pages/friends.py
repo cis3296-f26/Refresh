@@ -6,6 +6,7 @@ from app.components import nav_button
 from app.db import engine
 from app.friend_storage import (
     accept_request,
+    list_friends,
     list_incoming,
     remove_friendship,
     send_request,
@@ -40,8 +41,55 @@ def add_friend_form():
     username.on("keydown.enter", add_friend)
 
 
-# Button with a count badge that opens the list of pending friend requests
-def friend_requests(user_id):
+# The user's accepted friends, each with a Remove button. Returns the refreshable list.
+def friends_list(user_id):
+    def remove(other_id):
+        if require_login() is None:
+            return
+        try:
+            with engine.begin() as conn:
+                remove_friendship(conn, user_id, other_id)
+        except Exception as e:
+            print("Database friend remove error:", repr(e))
+            ui.notify("Could not remove friend", color="negative")
+            return
+        friend_rows.refresh()
+
+    ui.label("Your friends").classes("w-full text-lg font-bold")
+
+    @ui.refreshable
+    def friend_rows():
+        try:
+            with engine.connect() as conn:
+                friends = list_friends(conn, user_id)
+        except Exception as e:
+            print("Database loading error:", repr(e))
+            ui.notify("Could not load friends", color="negative")
+            return
+
+        if not friends:
+            ui.label("No friends yet. Send a request above.").classes(
+                f"text-sm text-[{MUTED}]"
+            )
+        for person in friends:
+            with ui.row().classes("w-full items-center justify-between"):
+                with ui.column().classes("gap-0"):
+                    ui.label(person["name"] or person["username"]).classes("font-semibold")
+                    if person["name"]:
+                        ui.label(f"@{person['username']}").classes(
+                            f"text-xs text-[{MUTED}]"
+                        )
+                ui.button(
+                    "Remove", on_click=lambda p=person: remove(p["id"])
+                ).props("rounded no-caps flat dense").classes(f"text-[{NEGATIVE}]")
+
+    friend_rows()
+    return friend_rows
+
+
+# Button with a count badge that opens the list of pending friend requests.
+# `on_change` runs after a request is answered, so the friends list can update.
+def friend_requests(user_id, on_change):
     def load_requests():
         try:
             with engine.connect() as conn:
@@ -66,6 +114,7 @@ def friend_requests(user_id):
             return
         request_list.refresh()
         request_button.refresh()
+        on_change()
 
     with ui.dialog() as dialog, ui.card().classes("w-96 gap-2"):
         ui.label("Friend requests").classes("text-lg font-bold")
@@ -131,6 +180,8 @@ def friends_page():
                 f"w-full text-xl font-bold p-4 border-b border-[{BORDER}]"
             )
             with ui.column().classes("w-full p-4 gap-2"):
-                friend_requests(user_id)
+                friend_requests(user_id, lambda: friend_rows.refresh())
                 ui.separator().classes("my-2")
                 add_friend_form()
+                ui.separator().classes("my-2")
+                friend_rows = friends_list(user_id)
