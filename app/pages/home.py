@@ -301,6 +301,10 @@ def sidebar():
             "click", lambda: ui.navigate.to("/settings")
         )
 
+        nav_button("Friends", "group").on(
+            "click", lambda: ui.navigate.to("/friends")
+        )
+
         nav_button("Profile", "person").on(
             "click",
             lambda: ui.navigate.to("/profile"),
