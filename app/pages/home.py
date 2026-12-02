@@ -87,11 +87,11 @@ def study_dashboard():
             "Keep track of your decks and study progress."
         ).classes(f"text-sm text-[{MUTED}]")
 
-        with ui.grid(columns=2).classes("w-full gap-4"):
+        with ui.grid(columns=2).classes("w-full gap-2"):
 
             # Total decks
             with ui.card().classes(
-                f"w-full p-5 gap-3 rounded-xl border border-[{BORDER}] "
+                f"w-full p-3 gap-1 rounded-xl border border-[{BORDER}] "
                 "shadow-sm hover:shadow-md transition-shadow"
             ):
                 ui.icon("folder", size="md").classes(
@@ -106,7 +106,7 @@ def study_dashboard():
 
             # Total flashcards
             with ui.card().classes(
-                f"w-full p-5 gap-3 rounded-xl border border-[{BORDER}] "
+                f"w-full p-3 gap-1 rounded-xl border border-[{BORDER}] "
                 "shadow-sm hover:shadow-md transition-shadow"
             ):
                 ui.icon("style", size="md").classes(
@@ -121,7 +121,7 @@ def study_dashboard():
 
             # Cards studied
             with ui.card().classes(
-                f"w-full p-5 gap-3 rounded-xl border border-[{BORDER}] "
+                f"w-full p-3 gap-1 rounded-xl border border-[{BORDER}] "
                 "shadow-sm hover:shadow-md transition-shadow"
             ):
                 ui.icon("check_circle", size="md").classes(
@@ -136,7 +136,7 @@ def study_dashboard():
 
             # Daily study streak
             with ui.card().classes(
-                f"w-full p-5 gap-3 rounded-xl border border-[{BORDER}] "
+                f"w-full p-3 gap-1 rounded-xl border border-[{BORDER}] "
                 "shadow-sm hover:shadow-md transition-shadow"
             ):
                 ui.icon(
@@ -215,9 +215,21 @@ def display_decks(search_text=""):
                     f"border border-[{BORDER}] "
                     "shadow-sm hover:shadow-md transition-shadow"
                 ):
-                    ui.label(deck_name).classes(
-                        "text-lg font-semibold gap-1"
-                    )
+                    with ui.row().classes(
+                        "w-full items-center justify-between no-wrap"
+                    ):
+                        ui.label(deck_name).classes(
+                            "text-lg font-semibold gap-1"
+                        )
+
+                        # Delete just this deck (asks to confirm first)
+                        ui.button(
+                            icon="delete",
+                            color="negative",
+                            on_click=lambda name=deck_name: delete_deck_dialog(
+                                refresh_dashboard, name
+                            ),
+                        ).props("flat round dense size=sm").tooltip("Delete deck")
 
                     ui.label(
                         f"{len(decks[deck_name])} flashcards"
@@ -282,23 +294,24 @@ def sidebar():
             "outlined clearable"
         ).classes("w-full px-4 py-3")
 
-        nav_button("Create deck", "create").on(
-            "click",
-            lambda: create_deck_dialog(refresh_dashboard),
-        )
-
-        nav_button("Import deck", "upload_file").on(
-            "click",
-            lambda: import_deck_dialog(refresh_dashboard),
-        )
-
-        nav_button("Delete deck", "delete").on(
-            "click",
-            lambda: delete_deck_dialog(refresh_dashboard),
-        )
+        # One button that lets the user pick how to add a deck
+        with nav_button("New deck", "add"):
+            with ui.menu():
+                ui.menu_item(
+                    "Create deck",
+                    lambda: create_deck_dialog(refresh_dashboard),
+                )
+                ui.menu_item(
+                    "Import from file",
+                    lambda: import_deck_dialog(refresh_dashboard),
+                )
 
         nav_button("Settings", "settings").on(
             "click", lambda: ui.navigate.to("/settings")
+        )
+
+        nav_button("Friends", "group").on(
+            "click", lambda: ui.navigate.to("/friends")
         )
 
         nav_button("Profile", "person").on(

@@ -125,6 +125,7 @@ def settings_page():
             ui.icon("style", size="lg").classes(f"text-[{BLUE}] m-3")
             nav_button("Decks", "home").on("click", lambda: ui.navigate.to("/"))
             nav_button("Profile", "person").on("click", lambda: ui.navigate.to("/profile"))
+            nav_button("Friends", "group").on("click", lambda: ui.navigate.to("/friends"))
             nav_button("Log out", "logout").on("click", log_out)
 
         with ui.column().classes(f"w-full max-w-xl min-h-screen gap-0 border-x border-[{BORDER}] pb-8"):

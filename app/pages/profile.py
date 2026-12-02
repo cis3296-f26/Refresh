@@ -177,12 +177,17 @@ def profile_page():
         with ui.column().classes("w-52 sticky top-0 h-screen p-3 gap-1"):
             ui.icon("style", size="lg").classes(f"text-[{BLUE}] m-3")
             nav_button("Decks", "home").on("click", lambda: ui.navigate.to("/"))
+            nav_button("Friends", "group").on("click", lambda: ui.navigate.to("/friends"))
             nav_button("Log out", "logout").on("click", log_out)
 
         with ui.column().classes(f"w-full max-w-xl min-h-screen gap-0 border-x border-[{BORDER}] pb-8"):
             ui.label("Profile").classes(f"w-full text-xl font-bold p-4 border-b border-[{BORDER}]")
             profile_header()
             edit_name_section()
-            change_password_section()
-            delete_account_section()
             stats_section()
+            # Collapsed by default so the long forms don't crowd the page
+            with ui.expansion("Account settings", icon="manage_accounts").props(
+                'header-class="text-lg font-bold px-4"'
+            ).classes(f"w-full border-t border-[{BORDER}] mt-4"):
+                change_password_section()
+                delete_account_section()

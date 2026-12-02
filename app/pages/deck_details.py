@@ -6,6 +6,7 @@ from app.card_actions import add_card_dialog, delete_card_dialog, edit_card_dial
 from app.colors import BLUE, BORDER, MUTED, NEGATIVE, TEXT
 from app.store import decks
 from app.db import engine
+from app.deck_actions import delete_deck_dialog
 from app.deck_storage import update_saved_deck
 from app.auth import current_user_id, require_login
 
@@ -95,7 +96,15 @@ def display_cards(deck_name: str, search_text: str = ""):
             on_click=lambda: add_card_dialog(deck_name, cards, display_cards.refresh)
         ).props("rounded no-caps unelevated").classes(
             "w-full mt-3 text-sm font-bold py-2"
-        )        
+        )
+
+        # The deck is gone after deleting it, so go back to the dashboard
+        ui.button(
+            "Delete deck",
+            icon="delete",
+            color="negative",
+            on_click=lambda: delete_deck_dialog(lambda: ui.navigate.to("/"), deck_name)
+        ).props("rounded no-caps flat").classes("w-full text-sm font-bold py-2")
 
 def reorder_cards(deck_name: str, event):
     cards = decks.get(deck_name, [])
