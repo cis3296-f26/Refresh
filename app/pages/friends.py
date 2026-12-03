@@ -211,7 +211,9 @@ def friends_page():
                 f"w-full text-xl font-bold p-4 border-b border-[{BORDER}]"
             )
             with ui.column().classes("w-full p-4 gap-2"):
-                friend_requests(user_id, lambda: friend_rows.refresh())
+                friend_requests(user_id, lambda: (friend_rows.refresh(), board_rows.refresh()))
+                ui.separator().classes("my-2")
+                board_rows = leaderboard_list(user_id)
                 ui.separator().classes("my-2")
                 add_friend_form()
                 ui.separator().classes("my-2")
