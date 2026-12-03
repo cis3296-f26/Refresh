@@ -1,3 +1,5 @@
+from datetime import date
+
 from nicegui import ui
 
 from app.auth import log_out, require_login
@@ -11,6 +13,7 @@ from app.friend_storage import (
     remove_friendship,
     send_request,
 )
+from app.leaderboard import leaderboard
 
 
 # Box to send a friend request by username
