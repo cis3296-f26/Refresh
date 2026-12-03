@@ -90,6 +90,34 @@ def friends_list(user_id):
     return friend_rows
 
 
+# Ranks friends by streak, then cards studied.
+def leaderboard_list(user_id):
+    ui.label("Leaderboard").classes("w-full text-lg font-bold")
+    ui.label("Ranked by study streak, then cards studied").classes(f"text-xs text-[{MUTED}]")
+
+    @ui.refreshable
+    def board_rows():
+        try:
+            with engine.connect() as conn:
+                board = leaderboard(conn, user_id, date.today())
+        except Exception as e:
+            print("Database loading error:", repr(e))
+            ui.notify("Could not load leaderboard", color="negative")
+            return
+
+        for person in board:
+            highlight = "bg-[#eef4ff]" if person["is_me"] else ""
+            with ui.row().classes(f"w-full items-center no-wrap gap-3 rounded-lg px-2 py-1 {highlight}"):
+                ui.label(f"#{person['rank']}").classes("w-8 font-bold")
+                name = person["name"] or person["username"]
+                ui.label(f"{name} (you)" if person["is_me"] else name).classes("font-semibold grow")
+                ui.label(f"{person['streak']} day streak").classes(f"text-sm text-[{MUTED}]")
+                ui.label(f"{person['cards']} cards").classes(f"text-sm text-[{MUTED}] w-20 text-right")
+
+    board_rows()
+    return board_rows
+
+
 # Button with a count badge that opens the list of pending friend requests.
 # `on_change` runs after a request is answered, so the friends list can update.
 def friend_requests(user_id, on_change):
