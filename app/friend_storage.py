@@ -6,7 +6,7 @@ from app.db import friendships, study_days, users
 
 
 # Shown whether or not the username exists, so nobody can use this to find usernames
-REQUEST_SENT = "Friend request sent (if that username exists)"
+REQUEST_SENT = "Friend request sent"
 
 
 # The row between two users, in either direction, or None
@@ -32,7 +32,7 @@ def send_request(conn, user_id, username):
     ).scalar_one_or_none()
 
     if other_id is None:
-        return True, REQUEST_SENT
+        return False, "No user with that username exists"
     if other_id == user_id:
         return False, "You can't add yourself"
 

@@ -59,9 +59,9 @@ def test_blank_username_rejected(conn):
     assert count_rows(conn) == 0
 
 
-def test_unknown_username_gets_same_message_and_saves_nothing(conn):
+def test_unknown_username_is_rejected_and_saves_nothing(conn):
     alice = add_user(conn, "alice")
-    assert send_request(conn, alice, "nobody") == (True, REQUEST_SENT)
+    assert send_request(conn, alice, "nobody") == (False, "No user with that username exists")
     assert count_rows(conn) == 0
 
 
