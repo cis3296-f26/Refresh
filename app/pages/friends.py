@@ -1,3 +1,5 @@
+from datetime import date
+
 from nicegui import ui
 
 from app.auth import log_out, require_login
@@ -11,6 +13,7 @@ from app.friend_storage import (
     remove_friendship,
     send_request,
 )
+from app.leaderboard import leaderboard
 
 
 # Box to send a friend request by username
@@ -85,6 +88,34 @@ def friends_list(user_id):
 
     friend_rows()
     return friend_rows
+
+
+# Ranks friends by streak, then cards studied.
+def leaderboard_list(user_id):
+    ui.label("Leaderboard").classes("w-full text-lg font-bold")
+    ui.label("Ranked by study streak, then cards studied").classes(f"text-xs text-[{MUTED}]")
+
+    @ui.refreshable
+    def board_rows():
+        try:
+            with engine.connect() as conn:
+                board = leaderboard(conn, user_id, date.today())
+        except Exception as e:
+            print("Database loading error:", repr(e))
+            ui.notify("Could not load leaderboard", color="negative")
+            return
+
+        for person in board:
+            highlight = "bg-[#eef4ff]" if person["is_me"] else ""
+            with ui.row().classes(f"w-full items-center no-wrap gap-3 rounded-lg px-2 py-1 {highlight}"):
+                ui.label(f"#{person['rank']}").classes("w-8 font-bold")
+                name = person["name"] or person["username"]
+                ui.label(f"{name} (you)" if person["is_me"] else name).classes("font-semibold grow")
+                ui.label(f"{person['streak']} day streak").classes(f"text-sm text-[{MUTED}]")
+                ui.label(f"{person['cards']} cards").classes(f"text-sm text-[{MUTED}] w-20 text-right")
+
+    board_rows()
+    return board_rows
 
 
 # Button with a count badge that opens the list of pending friend requests.
@@ -180,7 +211,9 @@ def friends_page():
                 f"w-full text-xl font-bold p-4 border-b border-[{BORDER}]"
             )
             with ui.column().classes("w-full p-4 gap-2"):
-                friend_requests(user_id, lambda: friend_rows.refresh())
+                friend_requests(user_id, lambda: (friend_rows.refresh(), board_rows.refresh()))
+                ui.separator().classes("my-2")
+                board_rows = leaderboard_list(user_id)
                 ui.separator().classes("my-2")
                 add_friend_form()
                 ui.separator().classes("my-2")
