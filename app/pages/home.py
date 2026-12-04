@@ -16,7 +16,7 @@ from app.db import engine
 from app.deck_storage import restore_user_decks
 from app.auth import log_out, require_login
 from app.study_storage import restore_study_data
-
+import app.pages.achievements
 
 # Highlight matching letters in search results
 def highlight_match(text, search_text):
@@ -312,6 +312,11 @@ def sidebar():
 
         nav_button("Friends", "group").on(
             "click", lambda: ui.navigate.to("/friends")
+        )
+
+        nav_button("Achievements", "emoji_events").on(
+            "click",
+            lambda: ui.navigate.to("/achievements"),
         )
 
         nav_button("Profile", "person").on(
