@@ -67,6 +67,22 @@ def _render_card(deck_name: str, cards: list[dict], card_idx: int):
                 )
                 delete_button.tooltip("Delete Card")
 
+def _render_flat_grid(
+    deck_name: str,
+    cards: list[dict],
+    visible_indices: list[int],
+    query: str,
+):
+    with ui.grid(columns=3).classes("w-full items-start justify-center p-4 gap-4") as grid:
+        if not query:
+            grid.make_sortable(
+                on_end=lambda e, idxs=visible_indices: reorder_cards(
+                    deck_name, e, idxs
+                )
+            )
+        for idx in visible_indices:
+            _render_card(deck_name, cards, idx)
+
 
 def _render_cluster(
     deck_name: str,
@@ -95,16 +111,7 @@ def _render_cluster(
                         deck_name, cards, child, id_to_index, matching_indices, query
                     )
         else:
-            with ui.grid(columns=3).classes("w-full items-start justify-center p-4 gap-4") as grid:
-                if not query:
-                    grid.make_sortable(
-                        on_end=lambda e, idxs=visible_indices: reorder_cards(
-                            deck_name, e, idxs
-                        )
-                    )
-                for idx in visible_indices:
-                    _render_card(deck_name, cards, idx)
-
+            _render_flat_grid(deck_name, cards, visible_indices, query)
 
 @ui.refreshable
 def display_cards(deck_name: str, search_text: str = ""):
@@ -133,12 +140,18 @@ def display_cards(deck_name: str, search_text: str = ""):
                 ui.label("Try a different search term.").classes(f"text-[{MUTED}]")
         else:
             id_to_index = {card.get("id", i): i for i, card in enumerate(cards)}
-            nodes = cluster_cards(cards)
-
-            for node in nodes:
-                _render_cluster(
-                    deck_name, cards, node, id_to_index, matching_indices, query
-                )
+            try:
+                nodes = cluster_cards(cards)
+            except ValueError:
+                nodes = []
+            if nodes:
+                for node in nodes:
+                    _render_cluster(
+                        deck_name, cards, node, id_to_index, matching_indices, query
+                    )
+            else:
+                visible_indices = [i for i in range(len(cards)) if i in matching_indices]
+                _render_flat_grid(deck_name, cards, visible_indices, query)
 
         ui.button(
             "Add Card",
