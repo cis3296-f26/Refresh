@@ -5,7 +5,7 @@ from sqlalchemy import and_, delete, insert, or_, select, update
 from app.db import friendships, study_days, users
 
 
-# Shown whether or not the username exists, so nobody can use this to find usernames
+# Shown when a new request is saved
 REQUEST_SENT = "Friend request sent"
 
 
