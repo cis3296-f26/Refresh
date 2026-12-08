@@ -52,6 +52,19 @@ def test_cannot_add_yourself(conn):
     assert count_rows(conn) == 0
 
 
+def test_username_search_ignores_case(conn):
+    alice, bob = add_user(conn, "alice"), add_user(conn, "bob")
+    assert send_request(conn, alice, "  BoB ") == (True, REQUEST_SENT)
+    row = conn.execute(select(friendships)).one()
+    assert (row.requester_id, row.addressee_id) == (alice, bob)
+
+
+def test_cannot_add_yourself_with_different_case(conn):
+    alice = add_user(conn, "alice")
+    assert send_request(conn, alice, "ALICE") == (False, "You can't add yourself")
+    assert count_rows(conn) == 0
+
+
 def test_blank_username_rejected(conn):
     alice = add_user(conn, "alice")
     ok, _ = send_request(conn, alice, "   ")

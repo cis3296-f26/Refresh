@@ -23,7 +23,8 @@ def _find_row(conn, a, b):
 
 # Send a friend request by username. Returns (ok, message).
 def send_request(conn, user_id, username):
-    username = (username or "").strip()
+    # Usernames are stored in lowercase at signup, so match the same way here
+    username = (username or "").strip().lower()
     if not username:
         return False, "Enter a username"
 
