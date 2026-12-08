@@ -25,7 +25,10 @@ def run(test_body, path="/"):
 # Click the button whose label is exactly `label`. NiceGUI's content search
 # matches substrings, so "Create" would also hit the "Create deck" sidebar button.
 def click(user, label):
-    buttons = [b for b in user.find(kind=ui.button).elements if b.text == label]
+    # find() returns an unordered set, so sort by creation order to pick the same button every run
+    buttons = sorted(
+        (b for b in user.find(kind=ui.button).elements if b.text == label), key=lambda b: b.id
+    )
     UserInteraction(user, set(buttons[:1]), None).click()
 
 
@@ -38,7 +41,11 @@ def click_menu_item(user, label):
 
 # Click the icon-only button showing `icon` (e.g. the "add" button on a deck page)
 def click_icon(user, icon):
-    buttons = [b for b in user.find(kind=ui.button).elements if b.props.get("icon") == icon]
+    # find() returns an unordered set, so sort by creation order: the first match is the first on the page
+    buttons = sorted(
+        (b for b in user.find(kind=ui.button).elements if b.props.get("icon") == icon),
+        key=lambda b: b.id,
+    )
     UserInteraction(user, set(buttons[:1]), None).click()
 
 
