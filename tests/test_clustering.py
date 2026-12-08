@@ -130,3 +130,11 @@ def test_clustering_is_deterministic():
     assert [(n.name, n.card_ids) for n in first] == [
         (n.name, n.card_ids) for n in second
     ]
+
+def test_cards_with_only_stop_words_go_in_one_general_group():
+    cards = [FakeCard(id=i, question="it is", answer="a 1") for i in range(5)]
+    nodes = cluster_cards(cards)
+
+    assert len(nodes) == 1
+    assert nodes[0].name == "General"
+    assert sorted(nodes[0].card_ids) == [0, 1, 2, 3, 4]

@@ -172,12 +172,17 @@ def cluster_cards(cards: Sequence) -> list[ClusterNode]:
     card_ids = [_get(c, "id", i) for i, c in enumerate(cards)]
     texts = [_card_text(c) for c in cards]
 
-    tfidf_matrix, feature_names = _vectorize(texts)
+    try:
+        tfidf_matrix, feature_names = _vectorize(texts)
 
-    if len(cards) < 4:
-        keywords = _extract_keywords(tfidf_matrix, feature_names, list(range(len(cards))))
-        return [ClusterNode(name=_format_name(keywords), card_ids=card_ids, keywords=keywords)]
+        if len(cards) < 4:
+            keywords = _extract_keywords(tfidf_matrix, feature_names, list(range(len(cards))))
+            return [ClusterNode(name=_format_name(keywords), card_ids=card_ids, keywords=keywords)]
 
-    vectors = _embed(tfidf_matrix)
-    all_indices = np.arange(len(cards))
-    return _build_nodes(card_ids, vectors, tfidf_matrix, feature_names, all_indices)
+        vectors = _embed(tfidf_matrix)
+        all_indices = np.arange(len(cards))
+        return _build_nodes(card_ids, vectors, tfidf_matrix, feature_names, all_indices)
+    except ValueError:
+        # No usable words (e.g. cards with only stop words or single characters), or the cards can't be
+        # grouped, so put every card in one group instead of failing
+        return [ClusterNode(name="General", card_ids=card_ids, keywords=[])]
